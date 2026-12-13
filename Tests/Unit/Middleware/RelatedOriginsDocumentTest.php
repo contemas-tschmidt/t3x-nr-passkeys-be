@@ -17,7 +17,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -27,7 +26,7 @@ use function json_decode;
 #[CoversClass(RelatedOriginsDocument::class)]
 final class RelatedOriginsDocumentTest extends TestCase
 {
-    private function createSubject(string $relatedOrigins, ?LoggerInterface $logger = null): RelatedOriginsDocument
+    private function createSubject(string $relatedOrigins): RelatedOriginsDocument
     {
         $typo3ExtConfig = $this->createMock(ExtensionConfiguration::class);
         $typo3ExtConfig
@@ -37,10 +36,7 @@ final class RelatedOriginsDocumentTest extends TestCase
                 ['rpId' => 'example.com', 'origin' => 'https://example.com', 'relatedOrigins' => $relatedOrigins],
             );
 
-        return new RelatedOriginsDocument(
-            new ExtensionConfigurationService($typo3ExtConfig),
-            $logger ?? $this->createMock(LoggerInterface::class),
-        );
+        return new RelatedOriginsDocument(new ExtensionConfigurationService($typo3ExtConfig));
     }
 
     private function nextHandler(): RequestHandlerInterface
@@ -123,24 +119,28 @@ final class RelatedOriginsDocumentTest extends TestCase
     }
 
     #[Test]
-    public function logsAndLeavesOutInvalidEntries(): void
+    public function leavesOutInvalidEntries(): void
     {
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger
-            ->expects(self::once())
-            ->method('warning')
-            ->with(
-                self::anything(),
-                ['entries' => ['example.net', 'https://example.org/path']],
-            );
-
         $response = $this
-            ->createSubject('example.net,https://example.org/path,https://example.org', $logger)
+            ->createSubject('example.net,https://example.org/path,https://example.org')
             ->process(
                 new ServerRequest('https://example.com/.well-known/webauthn', 'GET'),
                 $this->nextHandler(),
             );
 
         self::assertSame(['origins' => ['https://example.org']], json_decode((string) $response->getBody(), true));
+    }
+
+    #[Test]
+    public function passesThroughWhenOnlyInvalidEntriesAreConfigured(): void
+    {
+        $response = $this
+            ->createSubject('example.net,https://*.example.org')
+            ->process(
+                new ServerRequest('https://example.com/.well-known/webauthn', 'GET'),
+                $this->nextHandler(),
+            );
+
+        self::assertSame(202, $response->getStatusCode());
     }
 }

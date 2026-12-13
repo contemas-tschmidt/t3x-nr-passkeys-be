@@ -38,6 +38,12 @@ final class OriginNormalizerTest extends TestCase
         yield 'http on localhost default' => ['http://localhost:80', 'http://localhost'];
 
         yield 'idn in punycode' => ['https://xn--mnchen-3ya.de', 'https://xn--mnchen-3ya.de'];
+
+        yield 'idn in unicode' => ['https://münchen.de', 'https://xn--mnchen-3ya.de'];
+
+        yield 'idn in upper case' => ['https://MÜNCHEN.de', 'https://xn--mnchen-3ya.de'];
+
+        yield 'ipv6 localhost over http' => ['http://[::1]:8080', 'http://[::1]:8080'];
     }
 
     /**
@@ -66,6 +72,16 @@ final class OriginNormalizerTest extends TestCase
         yield 'other scheme' => ['ftp://example.org'];
 
         yield 'android facet id' => ['android:apk-key-hash:abc'];
+
+        yield 'trailing dot' => ['https://example.org.'];
+
+        yield 'port zero' => ['https://example.org:0'];
+
+        yield 'empty label' => ['https://example..org'];
+
+        yield 'underscore' => ['https://ex_ample.org'];
+
+        yield 'invalid idn' => ['https://xn--.org'];
     }
 
     #[Test]

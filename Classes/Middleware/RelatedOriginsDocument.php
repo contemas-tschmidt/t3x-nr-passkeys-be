@@ -14,7 +14,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Http\Response;
 
@@ -34,7 +33,7 @@ final readonly class RelatedOriginsDocument implements MiddlewareInterface
 {
     public const PATH = '/.well-known/webauthn';
 
-    public function __construct(private ExtensionConfigurationService $configService, private LoggerInterface $logger) {}
+    public function __construct(private ExtensionConfigurationService $configService) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
@@ -44,13 +43,11 @@ final readonly class RelatedOriginsDocument implements MiddlewareInterface
             return $handler->handle($request);
         }
 
-        $config  = $this->configService->getConfiguration();
-        $origins = $config->getRelatedOriginsList();
-        $invalid = $config->getInvalidRelatedOrigins();
-
-        if ($invalid !== []) {
-            $this->logger->warning('Ignoring related origins that are not a bare https origin', ['entries' => $invalid]);
-        }
+        // Invalid entries are left out here and shown to administrators in
+        // the passkey admin module; this public endpoint does not log them.
+        $origins = $this->configService
+            ->getConfiguration()
+            ->getRelatedOriginsList();
 
         if ($origins === []) {
             return $handler->handle($request);

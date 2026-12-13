@@ -63,11 +63,15 @@ Relying Party settings
    :type: string
    :Default: *(empty)*
 
+   ..  versionadded:: 1.2.0
+
    Further origins that may use the passkeys of the ``rpId``, separated by
    commas (e.g. ``https://example.org,https://cms.example.net``). Each entry
    is a bare origin: ``https``, the host and optionally a port, no path.
-   Entries that are not are ignored and logged as a warning when the
-   document below is requested.
+   Entries that are not are ignored and listed in a warning in the
+   :guilabel:`Passkey Management` admin module. Hosts with non-ASCII
+   characters are converted to their ASCII (punycode) form, as browsers
+   send them.
 
    With at least one entry, registration and login accept these origins in
    addition to :confval:`origin`, and the extension answers
@@ -78,6 +82,8 @@ Relying Party settings
 
 Related origins
 ===============
+
+..  versionadded:: 1.2.0
 
 A passkey belongs to its ``rpId``. Browsers that support WebAuthn related
 origin requests (Chrome and Edge from 128, Safari from 18) also let another
@@ -101,7 +107,11 @@ Setup:
     i.e. the web server does not answer it from a file or block the
     ``.well-known`` directory. The TYPO3 default :file:`.htaccess` passes it
     on. The document is served by the frontend middleware stack, before any
-    site handling, on every host of the installation.
+    site handling, on every host of the installation. This needs
+    ``typo3/cms-frontend``, which this extension does not require: in an
+    installation without it, serve the document from the web server
+    instead (``{"origins": [...]}`` with ``Content-Type:
+    application/json``).
 5.  Check the document:
     ``curl https://example.com/.well-known/webauthn`` returns
     ``{"origins":["https://example.org"]}``.
